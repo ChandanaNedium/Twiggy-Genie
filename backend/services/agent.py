@@ -94,13 +94,84 @@ FOOD_KEYWORDS = [
     'butter chicken', 'chettinad', 'kung pao', 'schezwan', 'curry',
 ]
 
+SPELLING_FIXES = {
+    'biriyani': 'biryani',
+    'briyani': 'biryani',
+    'dosai': 'dosa',
+    'chhole': 'chole',
+    'gulabjamun': 'gulab jamun',
+    'panipuri': 'pani puri',
+    'pavbhaji': 'pav bhaji',
+    'vadapav': 'vada pav',
+    'alooparatha': 'aloo paratha',
+    'friedrice': 'fried rice',
+    'masaladosa': 'masala dosa',
+    'rosemilk': 'rose milk',
+}
+
+CATEGORY_AFFINITY = {
+    'rosemilk': 'Desserts',
+    'rose milk': 'Desserts',
+    'milkshake': 'Desserts',
+    'shake': 'Desserts',
+    'lassi': 'Desserts',
+    'falooda': 'Desserts',
+    'ice cream': 'Desserts',
+    'icecream': 'Desserts',
+    'kulfi': 'Desserts',
+    'cake': 'Desserts',
+    'pastry': 'Desserts',
+    'halwa': 'Desserts',
+    'kheer': 'Desserts',
+    'payasam': 'Desserts',
+    'mithai': 'Desserts',
+    'drink': 'Desserts',
+    'drinks': 'Desserts',
+    'beverage': 'Desserts',
+    'beverages': 'Desserts',
+    'juice': 'Desserts',
+    'coffee': 'Desserts',
+    'tea': 'Desserts',
+    'chai': 'Desserts',
+    'chocolate': 'Desserts',
+    'pizza': 'Street Food',
+    'burger': 'Street Food',
+    'sandwich': 'Street Food',
+    'wrap': 'Street Food',
+    'roll': 'Street Food',
+    'samosa': 'Street Food',
+    'fries': 'Street Food',
+    'momos': 'Chinese',
+    'momo': 'Chinese',
+    'soup': 'Chinese',
+    'pasta': 'Chinese',
+    'roti': 'North Indian',
+    'naan': 'North Indian',
+    'chapati': 'North Indian',
+    'kulcha': 'North Indian',
+    'sabzi': 'North Indian',
+    'idly': 'South Indian',
+    'uttapam': 'South Indian',
+    'appam': 'South Indian',
+    'pongal': 'South Indian',
+    'keto': 'Healthy',
+    'protein': 'Healthy',
+    'oats': 'Healthy',
+}
+
+VAGUE_PHRASES = {
+    'something nice', 'nice', 'anything', 'something', 'good',
+    'surprise me', 'idk', 'whatever', 'any food', 'something good', 'nice food',
+}
+
 NON_ACTION_WORDS = {
     'add', 'order', 'get', 'buy', 'want', 'put', 'please', 'pls', 'give', 'me',
     'the', 'a', 'an', 'some', 'from', 'to', 'my', 'cart', 'in', 'of', 'for',
     'office', 'home', 'dinner', 'lunch', 'breakfast', 'snack', 'remove',
     'delete', 'take', 'out', 'portion', 'portions', 'plate', 'plates',
     'piece', 'pieces', 'item', 'items', 'qty', 'quantity', 'with', 'without',
-    'only', 'can', 'you', 'i', 'would', 'like', 'have',
+    'only', 'can', 'you', 'i', 'would', 'like', 'have', 'need', 'craving',
+    'looking', 'do', 'there', 'is', 'any', 'serve', 'available',
 }
 
 
@@ -220,6 +291,13 @@ def _find_restaurant_mention(db, low, city):
     return None, None
 
 
+def _normalize_spelling(low):
+    out = low
+    for wrong, right in SPELLING_FIXES.items():
+        out = re.sub(rf'\b{re.escape(wrong)}\b', right, out)
+    return out
+
+
 def _find_matching_dishes(db, text, low, city, only_open=True):
     id_match = re.search(r'\bD\d{1,4}\b', text, re.I)
     if id_match:
@@ -227,7 +305,7 @@ def _find_matching_dishes(db, text, low, city, only_open=True):
         d = db.query(Dish).filter(Dish.id == normalized_id).first()
         return ([d] if d else []), normalized_id
 
-    phrase = _clean_dish_phrase(low)
+    phrase = _clean_dish_phrase(_normalize_spelling(low))
     if not phrase:
         return [], ''
 
@@ -683,6 +761,22 @@ def handle_chat(db, user, message):
     # --------------------------------------------------
     # 6. PREVIEW / CHECKOUT ORDER
     # --------------------------------------------------
+    if (low in ('add it', 'add that', 'yes add', 'order that') or (low == 'order it' and not cart_rows(db, user))) and state.get('last_suggestions'):
+        selected = db.query(Dish).filter(Dish.id == state['last_suggestions'][0]).first()
+        if selected:
+            try:
+                cart = add_item(db, user, selected.id, 1)
+                state['last_dish'] = selected.id
+                trace.append({'tool': 'add_to_cart', 'status': 'success', 'detail': f'{selected.name} × 1'})
+                return out(
+                    f'Added **{selected.name}** from **{selected.restaurant.name}** to your cart.',
+                    cart.get('items'),
+                    quick_replies=['Show my cart', 'Preview my order'],
+                )
+            except Exception as exc:
+                err_msg = str(getattr(exc, 'detail', exc))
+                return out(f"I couldn't add that dish: {err_msg}")
+
     if any(x in low for x in ['preview', 'checkout', 'place order', 'place my order', 'order it', 'proceed to payment', 'ready to order', 'buy now']):
         try:
             p = preview(db, user, confirm_high_budget=state.get('budget_ack', False))
@@ -1059,26 +1153,30 @@ def handle_chat(db, user, message):
         )
 
     # --------------------------------------------------
-    # 15. GENERAL FOOD RECOMMENDATIONS & VAGUE REQUESTS
+    # 15. GENERAL FOOD RECOMMENDATIONS, UNAVAILABLE ITEMS & VAGUE REQUESTS
     # --------------------------------------------------
-    budget_match = re.search(r'(?:under|below|less than|within|max)\s*[₹rs.]*\s*(\d+)', low)
+    norm_low = _normalize_spelling(low)
+    budget_match = re.search(r'(?:under|below|less than|within|max)\s*[₹rs.]*\s*(\d+)', norm_low)
     max_price = float(budget_match.group(1)) if budget_match else float(user.budget or 500)
 
-    eta_match = re.search(r'(?:in|within|under|arrive[s]? in)\s*(\d+)\s*min', low)
+    eta_match = re.search(r'(?:in|within|under|arrive[s]? in)\s*(\d+)\s*min', norm_low)
     max_eta = int(eta_match.group(1)) if eta_match else None
 
-    spicy = any(x in low for x in ['spicy', 'hot', 'fiery'])
-    mild = any(x in low for x in ['less spicy', 'mild', 'not spicy', 'light'])
+    spicy = any(x in norm_low for x in ['spicy', 'hot', 'fiery'])
+    mild = any(x in norm_low for x in ['less spicy', 'mild', 'not spicy', 'light'])
+    cheapest = any(x in norm_low for x in ['cheapest', 'cheap', 'low price', 'affordable', 'budget friendly'])
+    fastest = any(x in norm_low for x in ['fastest', 'quick', 'quickest'])
+    top_rated = any(x in norm_low for x in ['best', 'top rated', 'highest rated', 'popular'])
 
     cuisine_filter = None
     for kw, cname in CUISINE_KEYWORDS.items():
-        if re.search(rf'\b{re.escape(kw)}\b', low):
+        if re.search(rf'\b{re.escape(kw)}\b', norm_low):
             cuisine_filter = cname
             break
 
     keyword_filter = None
     for kw in FOOD_KEYWORDS:
-        if re.search(rf'\b{re.escape(kw)}\b', low):
+        if re.search(rf'\b{re.escape(kw)}\b', norm_low):
             keyword_filter = kw
             break
 
@@ -1089,16 +1187,75 @@ def handle_chat(db, user, message):
         eta_match,
         spicy,
         mild,
+        cheapest,
+        fastest,
+        top_rated,
         mentioned_rest,
         missing_rest_name,
         extra_allergens,
         extra_diet,
-        any(w in low for w in [
+        any(w in norm_low for w in [
             'food', 'dish', 'dishes', 'eat', 'hungry', 'recommend', 'suggest',
-            'dinner', 'lunch', 'breakfast', 'snack', 'meal', 'craving',
+            'dinner', 'lunch', 'breakfast', 'snack', 'meal', 'craving', 'menu',
             'vegetarian', 'veg', 'jain', 'nonveg', 'gluten', 'dairy', 'peanut', 'soy', 'egg',
         ]),
     ])
+
+    # Specific unavailable item requested (e.g. "i want rosemilk", "do you have pizza")
+    raw_phrase = _clean_dish_phrase(low)
+    requested_unavailable = (
+        not has_food_intent
+        and raw_phrase
+        and raw_phrase not in VAGUE_PHRASES
+        and low not in ('something nice', 'anything', 'surprise me', 'what should i eat', 'idk')
+        and any(
+            re.search(rf'\b{w}\b', low)
+            for w in ['want', 'need', 'craving', 'get', 'order', 'give', 'have', 'find', 'looking', 'serve', 'available', 'bring']
+        )
+    )
+    if requested_unavailable or (not has_food_intent and raw_phrase in CATEGORY_AFFINITY):
+        affinity_cuisine = None
+        for k, cname in CATEGORY_AFFINITY.items():
+            if k in low or k in norm_low:
+                affinity_cuisine = cname
+                break
+        alts, _ = _recommend_dishes(
+            db,
+            user,
+            city=req_city,
+            cuisine=affinity_cuisine,
+            max_price=max_price,
+            extra_allergens=extra_allergens,
+            extra_diet=extra_diet,
+            limit=5,
+        )
+        if not alts and affinity_cuisine:
+            alts, _ = _recommend_dishes(
+                db,
+                user,
+                city=req_city,
+                max_price=max_price,
+                extra_allergens=extra_allergens,
+                extra_diet=extra_diet,
+                limit=5,
+            )
+            affinity_cuisine = None
+        if alts:
+            state['last_suggestions'] = [x['id'] for x in alts]
+            state['last_query'] = {'city': req_city, 'cuisine': affinity_cuisine, 'max_price': max_price, 'offset': 0}
+            trace.append({'tool': 'search_restaurants', 'status': 'success', 'detail': f'Item not on menu ({raw_phrase}); suggested safe alternatives'})
+            affinity_note = (
+                f'Since you might be looking for **{affinity_cuisine.lower()}**'
+                if affinity_cuisine
+                else 'Here are popular safe dishes'
+            )
+            return out(
+                f"I couldn't find **{raw_phrase}** on our current menu in **{req_city}**. {affinity_note} that match your profile:\n\n"
+                + _format_dish_listing(alts)
+                + '\n\nClick **Add** on any dish or reply **Add #1**.',
+                alts,
+                quick_replies=['Add #1', 'Show restaurants'],
+            )
 
     # Vague requests like "something nice" -> ask clarifying question
     if not has_food_intent or (low in ('something nice', 'anything', 'surprise me', 'what should i eat', 'idk')):

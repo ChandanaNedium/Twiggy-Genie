@@ -104,3 +104,20 @@ def test_chat_sse_stream_endpoint():
     assert r.status_code == 200
     assert 'data:' in r.text
     assert '"done": true' in r.text
+
+
+def test_unavailable_item_and_allergen_normalization():
+    h = auth_headers({'diet': 'veg', 'allergens': ['peanuts'], 'city': 'Bengaluru', 'budget': 500})
+    me = client.get('/api/auth/me', headers=h).json()
+    assert me['profile']['allergens'] == ['peanut']
+
+    r1 = client.post('/api/chat', headers=h, json={'message': 'i want rosemilk'})
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert "couldn't find" in d1['reply'].lower()
+    assert len(d1['items']) > 0
+    assert all('peanut' not in [a.lower() for a in x['allergens']] for x in d1['items'])
+
+    r2 = client.post('/api/chat', headers=h, json={'message': 'add #1'})
+    assert r2.status_code == 200
+    assert len(r2.json()['cart']['items']) == 1
