@@ -1,4 +1,5 @@
 import hashlib,json,math,secrets,time
+from datetime import timezone
 from fastapi import HTTPException
 from models import Restaurant,Dish,CartItem,Order,OrderItem,OrderConfirmation
 CITY={'bengaluru':(12.9716,77.5946),'mumbai':(19.076,72.8777),'delhi':(28.6139,77.209),'hyderabad':(17.385,78.4867),'chennai':(13.0827,80.2707),'pune':(18.5204,73.8567)}
@@ -71,7 +72,12 @@ def place(db,u,cid):
  c.used=True;db.query(CartItem).filter(CartItem.user_id==u.id).delete();db.commit();return order_dict(o)
 def current_status(o):
  if o.status=='CANCELLED':return 'CANCELLED'
- elapsed=max(0,time.time()-o.created_at.timestamp()) if o.created_at else 0;stages=[('PLACED',0),('ACCEPTED',15),('PREPARING',35),('OUT_FOR_DELIVERY',75),('DELIVERED',max(120,o.delivery_eta_minutes*60))];status='PLACED'
+ if o.created_at:
+  created=o.created_at if o.created_at.tzinfo is not None else o.created_at.replace(tzinfo=timezone.utc)
+  elapsed=max(0,time.time()-created.timestamp())
+ else:
+  elapsed=0
+ stages=[('PLACED',0),('ACCEPTED',15),('PREPARING',35),('OUT_FOR_DELIVERY',75),('DELIVERED',max(120,o.delivery_eta_minutes*60))];status='PLACED'
  for name,seconds in stages:
   if elapsed>=seconds:status=name
  names=[x[0] for x in stages]
