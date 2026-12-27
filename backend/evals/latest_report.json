@@ -1,0 +1,287 @@
+{
+  "intents_run": 25,
+  "task_success_rate": 1.0,
+  "successful_tasks": 25,
+  "constraint_violations": 0,
+  "average_tool_calls": 0.56,
+  "average_latency_ms": 12.36,
+  "estimated_llm_cost_usd": 0.0,
+  "cost_note": "$0.00: deterministic local agent; no paid LLM API is called.",
+  "results": [
+    {
+      "id": 1,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 33.18,
+      "violations": [],
+      "checkout": {
+        "attempted": true,
+        "placed": true
+      }
+    },
+    {
+      "id": 2,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 16.66,
+      "violations": [],
+      "checkout": {
+        "attempted": true,
+        "placed": true
+      }
+    },
+    {
+      "id": 3,
+      "success": true,
+      "tool_calls": 0,
+      "latency_ms": 7.51,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 4,
+      "success": true,
+      "tool_calls": 0,
+      "latency_ms": 6.86,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 5,
+      "success": true,
+      "tool_calls": 0,
+      "latency_ms": 8.64,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 6,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 18.59,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 7,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 16.09,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 8,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 11.67,
+      "violations": [],
+      "checkout": {
+        "attempted": true,
+        "placed": true
+      }
+    },
+    {
+      "id": 9,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 15.3,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 10,
+      "success": true,
+      "tool_calls": 0,
+      "latency_ms": 7.75,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 11,
+      "success": true,
+      "tool_calls": 0,
+      "latency_ms": 7.48,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 12,
+      "success": true,
+      "tool_calls": 0,
+      "latency_ms": 7.78,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 13,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 12.77,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 14,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 16.34,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 15,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 9.32,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 16,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 15.14,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 17,
+      "success": true,
+      "tool_calls": 0,
+      "latency_ms": 7.27,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 18,
+      "success": true,
+      "tool_calls": 0,
+      "latency_ms": 10.95,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 19,
+      "success": true,
+      "tool_calls": 0,
+      "latency_ms": 8.87,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 20,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 11.11,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 21,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 17.64,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 22,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 12.22,
+      "violations": [],
+      "checkout": {
+        "attempted": true,
+        "placed": true
+      }
+    },
+    {
+      "id": 23,
+      "success": true,
+      "tool_calls": 1,
+      "latency_ms": 15.21,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 24,
+      "success": true,
+      "tool_calls": 0,
+      "latency_ms": 7.38,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    },
+    {
+      "id": 25,
+      "success": true,
+      "tool_calls": 0,
+      "latency_ms": 7.37,
+      "violations": [],
+      "checkout": {
+        "attempted": false,
+        "placed": false
+      }
+    }
+  ]
+}
