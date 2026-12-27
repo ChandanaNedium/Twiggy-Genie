@@ -59,8 +59,9 @@ sequenceDiagram
 
 The simulator advances stages via `/api/orders/{id}/simulate`; tracking also computes an elapsed-time status. Cancellation is allowed only while the order is still `PLACED` or `ACCEPTED`.
 
-## Key implementation choices
+## Key implementation choices & trade-offs
 
-- SQLite keeps local setup simple; `DATABASE_URL` switches to PostgreSQL for deployment.
-- The MCP server runs separately on its own HTTP process but shares the same database and commerce safety functions with the REST API.
-- The current Genie planner is deterministic for reproducibility. It can be replaced/augmented with a tool-calling model without moving policy enforcement out of the commerce layer.
+- **SQLite locally vs. PostgreSQL in production:** SQLite keeps local setup zero-config and auto-seeds on startup; setting `DATABASE_URL` switches to PostgreSQL for multi-worker persistence. Trade-off: Render's free web service filesystem resets between deploys/sleeps when using local SQLite without managed PostgreSQL.
+- **Deterministic planner vs. hosted LLM:** The current Genie planner (`services/agent.py`) is deterministic for `$0.00` cost, sub-50ms latency, and zero prompt-injection drift. Trade-off: out-of-vocabulary phrasing relies on category-affinity fallbacks rather than open-ended LLM reasoning, though a tool-calling model can be swapped in without moving policy enforcement out of `services/commerce.py`.
+- **Separate MCP server process:** Running `mcp_server.py` separately from the FastAPI app keeps Streamable HTTP MCP transport isolated while sharing the exact same database models and commerce safety functions (`is_safe_dish`, `add_item`, `preview`, `place`).
+- **One-time order confirmation & single-restaurant cart:** Enforcing `OrderConfirmation` fingerprints (5-minute expiry, single-use) and one restaurant per cart prevents stale totals, multi-restaurant ETA conflicts, and duplicate submissions, at the cost of requiring a cart clear before switching restaurants.
