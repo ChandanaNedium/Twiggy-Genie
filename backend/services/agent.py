@@ -668,13 +668,16 @@ def handle_chat(db, user, message):
         state['last_order'] = order.id
         st = current_status(order)
         trace.append({'tool': 'track_order', 'status': 'success', 'detail': order.id})
+        q_replies = ['My orders', 'Find more food']
+        if st in ('PLACED', 'ACCEPTED'):
+            q_replies.insert(0, 'Cancel my order')
         return out(
             f'**Order tracking — {order.id}**\n\n'
             f'- **Status:** {st}\n'
             f'- **Total:** ₹{order.total:.0f}\n'
             f'- **Estimated delivery:** {order.delivery_eta_minutes} minutes\n'
             f"- **Address:** {order.delivery_address or 'Not specified'}",
-            quick_replies=['Simulate order progress', 'My orders'],
+            quick_replies=q_replies,
         )
 
     # --------------------------------------------------

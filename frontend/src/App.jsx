@@ -158,6 +158,24 @@ function App() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading])
 
+  useEffect(() => {
+    if (!token || tab !== 'orders' || !trackedOrder) return
+    if (trackedOrder.status === 'DELIVERED' || trackedOrder.status === 'CANCELLED') return
+    const timer = setInterval(async () => {
+      try {
+        const [detail, list] = await Promise.all([
+          request(`/api/orders/${trackedOrder.order_id}`),
+          request('/api/orders'),
+        ])
+        setTrackedOrder(detail)
+        setOrders(list)
+      } catch {
+        // Ignore transient polling errors
+      }
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [token, tab, trackedOrder, request])
+
   async function submitAuth(e) {
     e.preventDefault()
     setAuthError('')
@@ -474,19 +492,6 @@ function App() {
     try {
       const detail = await request(`/api/orders/${oid}`)
       setTrackedOrder(detail)
-    } catch (e) {
-      setOrderNotice(e.message)
-    }
-  }
-
-  async function simulateOrderStep(oid) {
-    setOrderNotice('')
-    try {
-      const updated = await request(`/api/orders/${oid}/simulate`, { method: 'POST' })
-      await refreshData()
-      const detail = await request(`/api/orders/${oid}`)
-      setTrackedOrder(detail)
-      setOrderNotice(`Order ${oid} advanced to ${updated.status}.`)
     } catch (e) {
       setOrderNotice(e.message)
     }
@@ -1284,7 +1289,7 @@ function App() {
             <div className="page-heading">
               <span className="eyebrow">YOUR ORDER HISTORY</span>
               <h1>Orders</h1>
-              <p>Track your food from kitchen to doorstep, simulate stages, or cancel early.</p>
+              <p>Track your food from kitchen to doorstep in real time, or cancel early.</p>
             </div>
             {orderNotice && <div className="inline-notice">{orderNotice}</div>}
             {orders.length === 0 ? (
@@ -1302,7 +1307,6 @@ function App() {
                   const isExpanded = trackedOrder?.order_id === o.order_id
                   const display = isExpanded ? trackedOrder : o
                   const canCancel = display.status === 'PLACED' || display.status === 'ACCEPTED'
-                  const canAdvance = display.status !== 'DELIVERED' && display.status !== 'CANCELLED'
                   const stageIdx = ORDER_STAGES.indexOf(display.status)
                   return (
                     <article className="order-card-wrap" key={o.order_id}>
@@ -1346,24 +1350,16 @@ function App() {
                               <XCircle size={15} /> This order was cancelled.
                             </div>
                           )}
-                          <div className="tracker-actions">
-                            {canAdvance && (
-                              <button
-                                className="primary"
-                                onClick={() => simulateOrderStep(o.order_id)}
-                              >
-                                Simulate next stage
-                              </button>
-                            )}
-                            {canCancel && (
+                          {canCancel && (
+                            <div className="tracker-actions">
                               <button
                                 className="danger-btn"
                                 onClick={() => cancelOrderAction(o.order_id)}
                               >
                                 Cancel order
                               </button>
-                            )}
-                          </div>
+                            </div>
+                          )}
                         </div>
                       )}
                     </article>
